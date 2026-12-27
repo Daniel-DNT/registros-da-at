@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Técnicos · {% endblock %}
+{% block barra %}<span class="barra-titulo sozinho">Técnicos</span>{% endblock %}
+{% block conteudo %}
+  <form method="post" class="linha">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <input name="nome" placeholder="Nome do técnico" aria-label="Nome do novo técnico" required>
+    <button>Adicionar</button>
+  </form>
+  {% for t in lista %}
+    <form method="post" action="{{ url_for('tecnico_alterar', tid=t.id) }}" class="cartao {{ 'inativo' if not t.ativo }}">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <input name="nome" value="{{ t.nome }}" aria-label="Nome" required>
+      <div class="linha">
+        <button class="claro" name="acao" value="renomear">Salvar nome</button>
+        <button class="claro" name="acao" value="{{ 'desativar' if t.ativo else 'reativar' }}">{{ 'Desativar' if t.ativo else 'Reativar' }}</button>
+      </div>
+    </form>
+  {% else %}
+    <p class="vazio">Nenhum técnico cadastrado.</p>
+  {% endfor %}
+  <p class="dica">Um técnico desativado sai da lista de escolha, mas continua nos registros antigos.</p>
+{% endblock %}

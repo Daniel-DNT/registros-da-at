@@ -1,0 +1,15 @@
+# Dados da empresa: NUNCA vão para o GitHub
+dados/
+backups/
+arquivos/
+*.db
+*.db-journal
+chave.txt
+configuracao_local.json
+ultimo_backup.json
+
+# Criados na instalação
+venv/
+__pycache__/
+*.pyc
+*.parcial

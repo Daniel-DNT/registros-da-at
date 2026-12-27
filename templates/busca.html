@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar, cartao_equipamento, cartao_problema %}
+{% block titulo %}Busca · {% endblock %}
+{% block barra %}{{ barra_voltar(url_for('inicio'), 'Busca') }}{% endblock %}
+{% block conteudo %}
+  <form class="busca" action="{{ url_for('busca') }}" role="search">
+    <input type="search" name="q" value="{{ consulta }}" placeholder="Modelo ou sintoma" aria-label="Buscar modelo ou sintoma" autocomplete="off">
+    <button>Buscar</button>
+  </form>
+  {% if equipamentos %}
+    <h2>Modelos</h2>
+    {% for e in equipamentos %}{{ cartao_equipamento(e) }}{% endfor %}
+  {% endif %}
+  {% if problemas %}
+    <h2>Problemas e soluções</h2>
+    {% for p in problemas %}{{ cartao_problema(p) }}{% endfor %}
+  {% endif %}
+  {% if consulta and not equipamentos and not problemas %}
+    <p class="vazio">Nada encontrado para “{{ consulta }}”.</p>
+  {% endif %}
+{% endblock %}

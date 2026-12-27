@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar %}
+{% block titulo %}Pasta · {% endblock %}
+{% block barra %}{{ barra_voltar(url_for('sistema'), 'Pasta dos dados' if tipo == 'dados' else 'Pasta do backup') }}{% endblock %}
+{% block conteudo %}
+  {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+  {% if tipo == 'dados' %}
+    <p>Onde ficam o banco de dados, os manuais e as fotos. Os dados atuais são copiados para a pasta nova, e a antiga não é apagada.</p>
+  {% else %}
+    <p>Onde guardar as cópias de segurança. De preferência um pendrive ou outro disco.</p>
+  {% endif %}
+
+  {% if confirmar %}
+    <div class="aviso erro" role="alert">
+      <b>Essa pasta já tem dados deste sistema.</b>
+      <p>Se confirmar, o sistema passa a usar o que está nela. Os dados atuais <b>não</b> são copiados para lá.</p>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <input type="hidden" name="caminho" value="{{ confirmar }}">
+        <input type="hidden" name="usar_existente" value="{{ confirmar }}">
+        <button class="perigo">Usar os dados dessa pasta</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Pasta escolhida
+      <input name="caminho" value="{{ caminho }}" autocomplete="off" spellcheck="false">
+    </label>
+    <button>Usar esta pasta</button>
+  </form>
+
+  <h2>Procurar</h2>
+  <p class="unidades">
+    {% for u in unidades %}<a class="botao claro" href="?caminho={{ u|urlencode }}">{{ u }}</a>{% endfor %}
+  </p>
+  <ul class="pastas">
+    {% if pai %}<li><a href="?caminho={{ pai|urlencode }}">⬆ Voltar uma pasta</a></li>{% endif %}
+    {% for nome, completo in pastas %}
+      <li><a href="?caminho={{ completo|urlencode }}">📁 {{ nome }}</a></li>
+    {% else %}
+      <li><span class="vazio">Nenhuma subpasta aqui.</span></li>
+    {% endfor %}
+  </ul>
+  <p class="dica">Para criar uma pasta nova, escreva o caminho completo no campo acima, por exemplo <code>D:\Registros\dados</code>.</p>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar, campo_tecnico, erros_formulario %}
+{% block titulo %}Editar registro · {% endblock %}
+{% block barra %}{{ barra_voltar(url_for('problema', pid=p.id), 'Editar registro') }}{% endblock %}
+{% block conteudo %}
+  {{ erros_formulario(erros) }}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Problema *
+      <textarea name="descricao" required>{{ valores.get('descricao', '') }}</textarea>
+    </label>
+    {% for s in solucoes %}
+      <label>Solução {{ loop.index if loop.length > 1 }} *
+        <textarea name="solucao_{{ s.id }}" class="grande" required>{{ valores.get('solucao_' ~ s.id, '') }}</textarea>
+      </label>
+    {% endfor %}
+    {{ campo_tecnico(tecnicos, valores.get('tecnico_id', ''), true, 'Quem está alterando') }}
+    <p class="dica">O texto antigo fica guardado no histórico.</p>
+    <button>Salvar alterações</button>
+  </form>
+{% endblock %}

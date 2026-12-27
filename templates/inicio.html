@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_partes.html" import cartao_equipamento %}
+{% block conteudo %}
+  <form class="busca" action="{{ url_for('busca') }}" role="search">
+    <input type="search" name="q" data-filtrar="#modelos" placeholder="Modelo ou sintoma" aria-label="Buscar modelo ou sintoma" autocomplete="off">
+    <button>Buscar</button>
+  </form>
+  {% if not tecnicos %}
+    <p class="aviso"><a href="{{ url_for('tecnicos') }}">Primeiro passo: cadastre os técnicos ›</a></p>
+  {% endif %}
+  <div id="modelos">
+    {% for e in equipamentos %}
+      {{ cartao_equipamento(e) }}
+    {% else %}
+      <p class="vazio">Nenhum equipamento cadastrado. Toque em <b>+ Novo modelo</b> para começar.</p>
+    {% endfor %}
+  </div>
+  {% if equipamentos %}
+    <p class="vazio" data-sem-resultado="#modelos" hidden>Nenhum modelo com esse nome. Toque em <b>Buscar</b> para procurar dentro dos problemas e soluções.</p>
+  {% endif %}
+  <a class="botao flutuante" href="{{ url_for('equipamento_novo') }}">+ Novo modelo</a>
+{% endblock %}

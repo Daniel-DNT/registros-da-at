@@ -1,0 +1,77 @@
+{# Pedaços usados em várias telas #}
+
+{% macro barra_voltar(destino, titulo) %}
+  <a class="voltar" href="{{ destino }}" aria-label="Voltar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </a>
+  <span class="barra-titulo">{{ titulo }}</span>
+{% endmacro %}
+
+{% macro erros_formulario(erros) %}
+  {% for erro in erros %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endfor %}
+{% endmacro %}
+
+{% macro campo_tecnico(tecnicos, selecionado='', obrigatorio=true, rotulo='Técnico responsável') %}
+  <label>{{ rotulo }}{% if obrigatorio %} *{% endif %}
+    <select name="tecnico_id" {% if obrigatorio %}required{% endif %}>
+      <option value="">— escolha —</option>
+      {% for t in tecnicos %}
+        <option value="{{ t.id }}" {% if t.id|string == selecionado|string %}selected{% endif %}>{{ t.nome }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if obrigatorio and not tecnicos %}
+    <p class="dica">Nenhum técnico cadastrado. <a href="{{ url_for('tecnicos') }}">Cadastrar agora</a></p>
+  {% endif %}
+{% endmacro %}
+
+{% macro campo_fotos() %}
+  <fieldset>
+    <legend>Fotos (opcional)</legend>
+    <label>Tirar foto
+      <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp,image/gif" capture="environment">
+    </label>
+    <label>Escolher da galeria
+      <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+    </label>
+  </fieldset>
+{% endmacro %}
+
+{% macro galeria(fotos) %}
+  {% if fotos %}
+    <div class="fotos">
+      {% for f in fotos %}
+        <a href="{{ url_for('foto', fid=f.id) }}" target="_blank"><img src="{{ url_for('foto', fid=f.id) }}" alt="Foto: {{ f.nome_original }}" loading="lazy"></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro lista_solucoes(solucoes, fotos_da_solucao) %}
+  {% for s in solucoes %}
+    <div class="solucao">
+      <h3>Como resolver{{ ' (opção %d)'|format(loop.index) if loop.length > 1 }}</h3>
+      <p class="texto">{{ s.descricao }}</p>
+      {{ galeria(fotos_da_solucao.get(s.id)) }}
+      <small>{{ s.tecnico }} · {{ s.criado_em|data_hora }}</small>
+    </div>
+  {% endfor %}
+{% endmacro %}
+
+{% macro cartao_equipamento(e) %}
+  <a class="cartao modelo item" href="{{ url_for('equipamento', eid=e.id) }}" data-texto="{{ e.modelo }} {{ e.modelo|compacto }} {{ e.setor }}">
+    <span>
+      <strong>{{ e.modelo }}</strong>
+      <small>{% if e.setor %}{{ e.setor }} · {% endif %}{% if e.resolvidos %}{{ e.resolvidos }} problema{{ 's' if e.resolvidos > 1 }} resolvido{{ 's' if e.resolvidos > 1 }}{% else %}sem registros ainda{% endif %}</small>
+    </span>
+    <span class="seta" aria-hidden="true">›</span>
+  </a>
+{% endmacro %}
+
+{% macro cartao_problema(p) %}
+  <a class="cartao" href="{{ url_for('problema', pid=p.id) }}">
+    <small>{{ p.modelo }}</small>
+    <strong>{{ p.descricao|truncate(120) }}</strong>
+    <span class="registro"><b>Solução:</b> {{ p.solucao|truncate(180) }}</span>
+  </a>
+{% endmacro %}

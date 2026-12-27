@@ -1,0 +1,5 @@
+Flask>=3.0,<3.2
+segno>=1.5,<2
+waitress>=3.0.1,<4; python_version >= "3.9"
+# Python 3.8 (Windows 7): a ultima versao compativel
+waitress==3.0.0; python_version < "3.9"

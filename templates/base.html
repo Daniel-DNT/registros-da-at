@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titulo %}{% endblock %}Registros da AT</title>
+  <!-- Faz o atalho no celular se comportar como um aplicativo -->
+  <meta name="theme-color" content="#14365c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Registros da AT">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icone-180.png') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icone-32.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=2">
+</head>
+<body>
+{% set tela = request.endpoint or '' %}
+{% set aba = 'tecnicos' if tela.startswith('tecnico') else 'sistema' if tela in ('sistema', 'escolher_pasta') else 'modelos' %}
+<header class="barra">
+  <div class="centro">
+    {% block barra %}
+      <a class="marca" href="{{ url_for('inicio') }}">
+        <img src="{{ url_for('static', filename='icone-192.png') }}" alt="" width="32" height="32">
+        <span>Registros da AT</span>
+      </a>
+    {% endblock %}
+  </div>
+</header>
+<main class="centro">
+  {% if disco_cheio and tela != 'sistema' %}
+    <p class="aviso erro" role="alert"><a href="{{ url_for('sistema') }}">⚠ Disco do servidor quase cheio: {{ disco_cheio.percentual }}% usado, {{ disco_cheio.livre|tamanho }} livres.</a></p>
+  {% endif %}
+  {% if alerta_backup and tela != 'sistema' %}
+    <p class="aviso erro"><a href="{{ url_for('sistema') }}">{{ alerta_backup }}</a></p>
+  {% endif %}
+  {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+    <p class="aviso {{ categoria }}">{{ mensagem }}</p>
+  {% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<nav class="abas">
+  <a href="{{ url_for('inicio') }}" {% if aba == 'modelos' %}class="ativa"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>
+    <span>Equipamentos</span>
+  </a>
+  <a href="{{ url_for('tecnicos') }}" {% if aba == 'tecnicos' %}class="ativa"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+    <span>Técnicos</span>
+  </a>
+  <a href="{{ url_for('sistema') }}" {% if aba == 'sistema' %}class="ativa"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg>
+    <span>Sistema</span>
+  </a>
+</nav>
+<script src="{{ url_for('static', filename='app.js') }}?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar, campo_tecnico, campo_fotos, erros_formulario %}
+{% block titulo %}Novo problema · {% endblock %}
+{% block barra %}{{ barra_voltar(url_for('equipamento', eid=e.id), 'Novo registro') }}{% endblock %}
+{% block conteudo %}
+  <p class="etiquetas"><span class="etiqueta">{{ e.modelo }}</span></p>
+  {{ erros_formulario(erros) }}
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Qual era o problema? *
+      <textarea name="descricao" required placeholder="Ex.: Não liga, luz vermelha piscando">{{ valores.get('descricao', '') }}</textarea>
+    </label>
+    <label>Como foi resolvido? *
+      <textarea name="solucao" class="grande" required placeholder="Passo a passo, para outro técnico conseguir repetir">{{ valores.get('solucao', '') }}</textarea>
+    </label>
+    {{ campo_fotos() }}
+    {{ campo_tecnico(tecnicos, valores.get('tecnico_id', '')) }}
+    <button>Salvar</button>
+  </form>
+{% endblock %}

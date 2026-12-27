@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar, campo_tecnico, galeria, lista_solucoes %}
+{% block titulo %}{{ e.modelo }} · {% endblock %}
+{% block barra %}
+  {{ barra_voltar(url_for('inicio'), e.modelo) }}
+  <a class="barra-acao" href="{{ url_for('equipamento_editar', eid=e.id) }}">Editar</a>
+{% endblock %}
+{% block conteudo %}
+  {% if e.setor or garantia %}
+    <p class="etiquetas">
+      {% if e.setor %}<span class="etiqueta">{{ e.setor }}</span>{% endif %}
+      {% if garantia %}<span class="etiqueta {{ garantia.classe }}">Garantia até {{ e.garantia|data }} · {{ garantia.texto }}</span>{% endif %}
+    </p>
+  {% endif %}
+  <a class="botao largo" href="{{ url_for('problema_novo', eid=e.id) }}">+ Registrar problema e solução</a>
+
+  <h2>Problemas resolvidos ({{ problemas|length }})</h2>
+  {% if problemas|length > 2 %}
+    <input type="search" class="filtro" data-filtrar="#problemas" placeholder="Procurar neste modelo (ex.: não liga)" aria-label="Procurar neste modelo" autocomplete="off">
+  {% endif %}
+  <div id="problemas">
+    {% for p in problemas %}
+      {% set opcoes = solucoes.get(p.id, []) %}
+      <details class="problema item" id="p{{ p.id }}" {% if problemas|length == 1 %}open{% endif %}>
+        <summary>
+          <strong>{{ p.descricao|truncate(140) }}</strong>
+          <small>{{ opcoes[-1].tecnico }} · {{ p.atualizado_em|data_hora }}</small>
+        </summary>
+        <div class="corpo">
+          {% if p.descricao|length > 140 %}<p class="texto">{{ p.descricao }}</p>{% endif %}
+          {{ galeria(fotos_do_problema.get(p.id)) }}
+          {{ lista_solucoes(opcoes, fotos_da_solucao) }}
+          <p class="acoes">
+            <a href="{{ url_for('problema', pid=p.id) }}#nova-solucao">+ Outra solução</a>
+            <a href="{{ url_for('problema_editar', pid=p.id) }}">Editar</a>
+          </p>
+        </div>
+      </details>
+    {% else %}
+      <p class="vazio">Nenhum problema registrado neste modelo ainda.</p>
+    {% endfor %}
+  </div>
+  <p class="vazio" data-sem-resultado="#problemas" hidden>Nenhum problema com essas palavras neste modelo.</p>
+
+  <h2 id="manuais">Manuais</h2>
+  {% for m in manuais %}
+    <div class="cartao">
+      <a class="manual" href="{{ url_for('manual_arquivo', mid=m.id) }}" target="_blank">📄 {{ m.titulo }}</a>
+      <small>{{ m.tecnico }} · {{ m.criado_em|data_hora }}</small>
+      <details class="remover">
+        <summary>Remover</summary>
+        <form method="post" action="{{ url_for('manual_remover', mid=m.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf() }}">
+          {{ campo_tecnico(tecnicos) }}
+          <button class="perigo">Confirmar remoção</button>
+        </form>
+      </details>
+    </div>
+  {% else %}
+    <p class="vazio">Nenhum manual enviado.</p>
+  {% endfor %}
+  <details class="caixa">
+    <summary>+ Enviar manual</summary>
+    <form method="post" action="{{ url_for('manual_enviar', eid=e.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>Arquivo (PDF ou foto) *
+        <input type="file" name="arquivo" accept=".pdf,image/jpeg,image/png,image/webp,image/gif" multiple required>
+      </label>
+      <label>Título (opcional)
+        <input name="titulo" placeholder="Ex.: Manual do usuário">
+      </label>
+      {{ campo_tecnico(tecnicos) }}
+      <button>Enviar</button>
+    </form>
+  </details>
+
+  <details class="caixa">
+    <summary>Histórico deste modelo</summary>
+    <ul class="historico">
+      {% for h in historico %}
+        <li>
+          <small>{{ h.criado_em|data_hora }}{% if h.tecnico %} · {{ h.tecnico }}{% endif %}</small>
+          {% if h.problema_id %}<a href="{{ url_for('problema', pid=h.problema_id) }}">{{ h.descricao }}</a>
+          {% else %}<span>{{ h.descricao }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+{% endblock %}

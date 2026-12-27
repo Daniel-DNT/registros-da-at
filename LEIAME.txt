@@ -1,0 +1,203 @@
+﻿REGISTROS DA AT
+Os problemas já resolvidos em cada modelo de equipamento, e como foram
+resolvidos. Um computador é o servidor; os outros acessam pelo navegador.
+
+
+0. JÁ USAVA A VERSÃO ANTERIOR?
+
+  a) Feche a janela do sistema antigo
+  b) Extraia o .zip novo (cria a pasta "registros-da-at")
+  c) Copie as pastas "dados" e "backups" da pasta antiga para a nova
+  d) Na nova, rode instalar.bat e depois iniciar.bat
+
+Os dados são convertidos sozinhos:
+  - cada modelo vira um cadastro só (os repetidos são juntados)
+  - o nome antigo e o número de série ficam no histórico
+  - problema que estava sem solução sai da lista; para completar, abra o
+    histórico do modelo e toque nele
+Antes de converter é guardada uma cópia:
+dados\sistema_antes_da_atualizacao.db
+
+Se você tinha mudado PASTA_BACKUP no config.py antigo, escolha a pasta
+de novo na aba Sistema.
+
+
+1. INSTALAR NO SERVIDOR (uma vez só, com internet)
+
+Windows
+  a) Instale o Python, baixado de python.org. Se o instalador mostrar a
+     opção "Add Python to PATH", marque.
+       - Windows 7 (com Service Pack 1): use o Python 3.8.10
+         python.org/downloads/release/python-3810/
+       - Windows 10 ou 11: use a versão mais nova
+     Se o Windows for de 32 bits, baixe o instalador de 32 bits.
+  b) Extraia o .zip para um lugar fixo, por exemplo C:\
+  c) Dê dois cliques em instalar.bat
+
+Linux
+  Extraia o .zip, entre na pasta e rode:   sh iniciar.sh
+  (Debian, Ubuntu ou Mint, se der erro de "venv":
+   sudo apt install python3-venv)
+
+Se mudar a pasta do programa de lugar depois, apague a pasta "venv" e
+instale de novo.
+
+
+2. LIGAR
+
+  Windows: dois cliques em iniciar.bat
+  Linux:   sh iniciar.sh
+
+Deixe a janela aberta. Ela mostra o endereço, por exemplo:
+    Na rede (celular):  http://192.168.0.10:5000
+Se aparecerem vários, teste um por um.
+
+Se o Windows perguntar sobre o Firewall, marque "Redes privadas" e
+permita o acesso.
+
+
+3. ATALHO NO CELULAR
+
+Abra o endereço no navegador do celular (mesmo Wi-Fi). A aba Sistema
+mostra o endereço e um QR code para apontar a câmera.
+
+  Android (Chrome): menu de três pontos > Adicionar à tela inicial
+  iPhone (Safari):  botão Compartilhar > Adicionar à Tela de Início
+                    (se aparecer "Abrir como App da Web", deixe ligado)
+
+Se o nome vier diferente, escreva: Registros da AT
+
+No iPhone o atalho abre em tela cheia, como um aplicativo. No Android,
+como o endereço é "http" (sem certificado), ele normalmente abre com a
+barra de endereço do navegador.
+
+IMPORTANTE: peça a quem cuida do roteador para fixar o IP do servidor
+(reserva de DHCP). Se o IP mudar, o atalho para de funcionar.
+
+
+4. COMO USAR
+
+  a) Técnicos: cadastre os nomes
+  b) Equipamentos: "+ Novo modelo" (um cadastro para cada modelo)
+  c) Toque no modelo > "+ Registrar problema e solução"
+
+Quem precisar resolver um defeito abre o modelo, toca no problema e lê
+como foi resolvido. A busca procura também dentro das soluções.
+
+
+5. ESPAÇO EM DISCO E PASTAS (aba Sistema)
+
+Mostra quanto está livre no disco do servidor. Quando passa de 90% de
+uso, ou sobra menos de 2 GB, aparece um aviso em todas as telas (os
+limites estão no config.py).
+
+Para escolher onde guardar os dados ou o backup, abra NO PRÓPRIO
+SERVIDOR o endereço  http://localhost:5000  e vá em Sistema. Essa opção
+não aparece nos outros aparelhos (nem no servidor, se você usar o
+endereço com números).
+
+Ao mudar a pasta dos dados, eles são copiados e a pasta antiga não é
+apagada. Não use pasta de rede para os dados. A escolha fica no arquivo
+configuracao_local.json.
+
+
+6. LIGAR JUNTO COM O COMPUTADOR
+
+Windows: aperte Windows+R, digite  shell:startup  e tecle Enter.
+Coloque nessa pasta um ATALHO do iniciar.bat. Ele abre depois que
+alguém entra no Windows.
+
+Linux: crie o arquivo /etc/systemd/system/registros-at.service
+(troque USUARIO e o caminho):
+
+    [Unit]
+    Description=Registros da AT
+    After=network.target
+
+    [Service]
+    User=USUARIO
+    WorkingDirectory=/home/USUARIO/registros-da-at
+    ExecStart=/home/USUARIO/registros-da-at/venv/bin/python iniciar.py
+    Restart=always
+
+    [Install]
+    WantedBy=multi-user.target
+
+e ative:  sudo systemctl enable --now registros-at
+
+Nas opções de energia, DESLIGUE A SUSPENSÃO automática, senão o
+servidor some da rede.
+
+
+7. BACKUP
+
+É automático: uma vez por dia, enquanto o servidor estiver ligado.
+
+IMPORTANTE: no começo ele vai para a pasta "backups", no MESMO DISCO.
+Se o disco estragar, perde tudo. Pela aba Sistema (em localhost), mude
+para um pendrive, HD externo ou pasta de rede.
+
+Se o backup falhar (pendrive fora, disco cheio), aparece um aviso em
+todas as telas. Ficam guardadas 30 cópias diárias do banco. Cada PDF ou
+foto é copiado uma vez.
+
+
+8. RESTAURAR UM BACKUP
+
+  a) Feche o servidor
+  b) Na pasta de backup, dentro de "banco", escolha a cópia pela data.
+     Copie para a pasta de dados com o nome  sistema.db  (substituindo).
+     Se existir o arquivo  sistema.db-journal  lá, apague.
+  c) Copie a pasta "arquivos" do backup para dentro da pasta de dados
+  d) Ligue o servidor
+
+Em um computador novo: instale (passo 1), crie a pasta "dados" e faça
+os passos b, c e d. Teste isso uma vez, antes de precisar.
+
+
+9. PROBLEMAS COMUNS
+
+O celular não abre o endereço:
+  - ele está no mesmo Wi-Fi? (não no de visitantes, nem no 4G/5G)
+  - digitou http:// no começo e :5000 no fim?
+  - no Windows, a rede está como "Particular" (ou "Privada") e o Python
+    está liberado no Firewall?
+  - o servidor não está suspenso e a janela continua aberta?
+
+"A pasta de dados escolhida não está disponível":
+  - ligue o disco ou pendrive onde os dados estão e ligue de novo
+  - apagar configuracao_local.json faz o sistema voltar para a pasta
+    "dados" antiga, com o que havia nela
+
+Diz que a porta está em uso:
+  - o sistema já está aberto em outra janela
+
+Datas erradas:
+  - a data vem do relógio do servidor. Se o relógio volta quando o PC é
+    desligado, troque a bateria da placa-mãe (CR2032).
+
+
+10. CUIDADOS
+
+- Não há senha: quem estiver na rede pode ver e alterar, e pode escolher
+  qualquer nome de técnico. Não libere pela internet nem no Wi-Fi de
+  visitantes.
+- Manual removido sai da lista, mas o arquivo continua guardado. Modelos,
+  problemas e soluções não têm botão de excluir.
+- Windows 7 e Python 3.8 não recebem mais correções de segurança (o
+  servidor web usado nele também tem falha conhecida, sem correção para
+  essa versão). Se usar, só na rede local.
+
+
+11. PARA QUEM FOR ALTERAR
+
+  config.py         configurações (porta, limites, backup)
+  iniciar.py        liga o servidor
+  app.py            telas e regras
+  banco.py          banco de dados
+  backup.py         cópia de segurança
+  armazenamento.py  espaço em disco e escolha de pastas
+  rede.py           endereços na rede
+  templates\        páginas
+  static\           aparência e ícones
+  testes.py         testes automáticos (venv\Scripts\python testes.py)

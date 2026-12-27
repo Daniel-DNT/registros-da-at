@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_partes.html" import barra_voltar, campo_tecnico, campo_fotos, erros_formulario, galeria, lista_solucoes %}
+{% block titulo %}{{ p.descricao|truncate(40) }} · {% endblock %}
+{% block barra %}
+  {{ barra_voltar(url_for('equipamento', eid=p.equipamento_id, _anchor='p%d'|format(p.id)), p.modelo) }}
+  <a class="barra-acao" href="{{ url_for('problema_editar', pid=p.id) }}">Editar</a>
+{% endblock %}
+{% block conteudo %}
+  <div class="cartao">
+    <h3 class="rotulo-problema">Problema</h3>
+    <p class="texto">{{ p.descricao }}</p>
+    {{ galeria(fotos_do_problema) }}
+    <small>Registrado por {{ p.tecnico }} em {{ p.criado_em|data_hora }}</small>
+  </div>
+  {% if not solucoes %}
+    <p class="aviso">Este registro ainda não tem solução, por isso não aparece na lista. Escreva abaixo como resolver.</p>
+  {% endif %}
+  {{ lista_solucoes(solucoes, fotos_da_solucao) }}
+
+  <details class="caixa" id="nova-solucao" {% if erros or not solucoes %}open{% endif %}>
+    <summary>+ {{ 'Acrescentar outra solução' if solucoes else 'Escrever a solução' }}</summary>
+    {{ erros_formulario(erros) }}
+    <form method="post" action="{{ url_for('solucao_nova', pid=p.id) }}#nova-solucao" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>Como foi resolvido? *
+        <textarea name="solucao" class="grande" required>{{ valores.get('solucao', '') }}</textarea>
+      </label>
+      {{ campo_fotos() }}
+      {{ campo_tecnico(tecnicos, valores.get('tecnico_id', '')) }}
+      <button>Salvar solução</button>
+    </form>
+  </details>
+{% endblock %}
