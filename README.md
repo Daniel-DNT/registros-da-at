@@ -6,7 +6,9 @@ pelo navegador do celular ou do computador.
 
 ## Instalar
 
-- **Windows:** instale o Python, rode `instalar.bat` uma vez e depois `iniciar.bat`.
+- **Windows:** instale o Python e rode `instalar.bat` uma vez. Depois,
+  `ativar-inicio-automatico.bat` faz o sistema ligar sozinho com o computador
+  (ou use `iniciar.bat`, com janela).
 - **Linux:** `sh iniciar.sh`
 
 Atalho no celular, backup, pastas e atualização: veja o [LEIAME.txt](LEIAME.txt).

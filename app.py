@@ -270,6 +270,7 @@ def salvar_arquivo(arquivo, subpasta):
     destino = os.path.join(app.config["PASTA_DADOS"], *relativo.split("/"))
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     arquivo.save(destino)
+    backup.gravar_no_disco(destino)
     return relativo
 
 
@@ -773,4 +774,4 @@ def erro_grande_demais(_erro):
 @app.errorhandler(500)
 def erro_interno(_erro):
     return pagina_de_erro(500, "Erro no servidor. Confira se há espaço em disco e olhe a "
-                               "janela do servidor.")
+                               "janela do servidor ou o arquivo registro.log.")

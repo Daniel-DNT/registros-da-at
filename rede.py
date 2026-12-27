@@ -1,5 +1,14 @@
-"""Endereços deste computador na rede local."""
+"""Endereços e porta deste computador na rede local."""
 import socket
+
+
+def porta_ocupada(porta):
+    """Já tem um servidor atendendo nesta porta, neste computador?"""
+    try:
+        socket.create_connection(("127.0.0.1", porta), timeout=1).close()
+        return True
+    except OSError:
+        return False
 
 
 def enderecos_na_rede():

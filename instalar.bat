@@ -13,6 +13,7 @@ venv\Scripts\python.exe -m pip install -r requirements.txt
 if errorlevel 1 goto erro
 echo.
 echo Instalacao concluida. Agora abra o arquivo iniciar.bat
+echo Para ligar sozinho junto com o Windows: ativar-inicio-automatico.bat
 pause
 exit /b 0
 

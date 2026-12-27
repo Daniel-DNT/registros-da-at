@@ -34,6 +34,7 @@ def gravar_ajuste(arquivo, chave, valor):
     ajustes[chave] = valor
     with open(arquivo + ".parcial", "w", encoding="utf-8") as conteudo:
         json.dump(ajustes, conteudo, ensure_ascii=False, indent=2)
+    backup.gravar_no_disco(arquivo + ".parcial")
     os.replace(arquivo + ".parcial", arquivo)
 
 

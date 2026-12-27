@@ -23,6 +23,12 @@ ARQUIVO_DE_STATUS = "ultimo_backup.json"
 _trava = threading.Lock()  # nunca dois backups ao mesmo tempo
 
 
+def gravar_no_disco(caminho):
+    """Força o arquivo para o disco, para uma queda de energia não o estragar."""
+    with open(caminho, "rb+") as arquivo:
+        os.fsync(arquivo.fileno())
+
+
 def copiar_banco(origem, destino):
     """Cópia segura mesmo com o sistema em uso (API de backup do SQLite)."""
     if not os.path.exists(origem):
@@ -53,6 +59,7 @@ def copiar_arquivos(origem, destino):
                 continue
             os.makedirs(os.path.dirname(para), exist_ok=True)
             shutil.copyfile(de, para + ".parcial")
+            gravar_no_disco(para + ".parcial")
             os.replace(para + ".parcial", para)
             novos += 1
     return novos

@@ -5,6 +5,12 @@ resolvidos. Um computador é o servidor; os outros acessam pelo navegador.
 
 0. JÁ USAVA A VERSÃO ANTERIOR?
 
+Se a sua versão já se chama "Registros da AT", é só extrair o .zip novo
+por cima da pasta (substituindo os arquivos) e seguir o item 6. Não
+precisa instalar de novo, e os dados continuam onde estão.
+
+Se for a primeira versão (a que pedia nome do equipamento):
+
   a) Feche a janela do sistema antigo
   b) Extraia o .zip novo (cria a pasta "registros-da-at")
   c) Copie as pastas "dados" e "backups" da pasta antiga para a nova
@@ -48,7 +54,8 @@ instale de novo.
   Windows: dois cliques em iniciar.bat
   Linux:   sh iniciar.sh
 
-Deixe a janela aberta. Ela mostra o endereço, por exemplo:
+Deixe a janela aberta (para não precisar de janela, veja o item 6).
+Ela mostra o endereço, por exemplo:
     Na rede (celular):  http://192.168.0.10:5000
 Se aparecerem vários, teste um por um.
 
@@ -101,11 +108,33 @@ apagada. Não use pasta de rede para os dados. A escolha fica no arquivo
 configuracao_local.json.
 
 
-6. LIGAR JUNTO COM O COMPUTADOR
+6. LIGAR SOZINHO COM O COMPUTADOR
 
-Windows: aperte Windows+R, digite  shell:startup  e tecle Enter.
-Coloque nessa pasta um ATALHO do iniciar.bat. Ele abre depois que
-alguém entra no Windows.
+Windows: depois de instalar, dê dois cliques em
+
+    ativar-inicio-automatico.bat
+
+e responda "Sim" quando o Windows pedir permissão. É uma vez só. A
+partir daí, se a energia cair, basta ligar o PC: o sistema volta sozinho,
+sem entrar no Windows e sem abrir nada. Ele roda sem janela, e o que
+acontece fica anotado no arquivo registro.log.
+
+Se a mensagem final falar em "ressalva", o sistema só liga depois que
+alguém entra no Windows (costuma acontecer com conta sem senha). Se o
+seu PC vai direto para a área de trabalho, está bom assim.
+
+  - Se você tinha posto um atalho do iniciar.bat em shell:startup,
+    apague o atalho.
+  - Depois de atualizar o programa, rode o ativar de novo.
+  - Se mudar a pasta do programa de lugar: apague a pasta "venv", rode o
+    instalar.bat e depois o ativar.
+  - Para desfazer: desativar-inicio-automatico.bat
+  - Ligando sem ninguém entrar no Windows, o backup em PASTA DE REDE não
+    funciona: use um pendrive ou HD externo.
+
+Se quiser que o PC ligue sozinho quando a energia volta (sem apertar o
+botão), procure na BIOS a opção "Restore on AC Power Loss" (ou "After
+Power Failure") e escolha "Power On". O nome muda conforme o computador.
 
 Linux: crie o arquivo /etc/systemd/system/registros-at.service
 (troque USUARIO e o caminho):
@@ -125,8 +154,8 @@ Linux: crie o arquivo /etc/systemd/system/registros-at.service
 
 e ative:  sudo systemctl enable --now registros-at
 
-Nas opções de energia, DESLIGUE A SUSPENSÃO automática, senão o
-servidor some da rede.
+Nas opções de energia (Windows ou Linux), DESLIGUE A SUSPENSÃO
+automática, senão o servidor some da rede.
 
 
 7. BACKUP
@@ -135,7 +164,7 @@ servidor some da rede.
 
 IMPORTANTE: no começo ele vai para a pasta "backups", no MESMO DISCO.
 Se o disco estragar, perde tudo. Pela aba Sistema (em localhost), mude
-para um pendrive, HD externo ou pasta de rede.
+para um pendrive, HD externo ou pasta de rede (sobre rede, veja o item 6).
 
 Se o backup falhar (pendrive fora, disco cheio), aparece um aviso em
 todas as telas. Ficam guardadas 30 cópias diárias do banco. Cada PDF ou
@@ -144,7 +173,8 @@ foto é copiado uma vez.
 
 8. RESTAURAR UM BACKUP
 
-  a) Feche o servidor
+  a) Feche o servidor. Se ele liga sozinho, rode o
+     desativar-inicio-automatico.bat (e ative de novo no final).
   b) Na pasta de backup, dentro de "banco", escolha a cópia pela data.
      Copie para a pasta de dados com o nome  sistema.db  (substituindo).
      Se existir o arquivo  sistema.db-journal  lá, apague.
@@ -162,15 +192,22 @@ O celular não abre o endereço:
   - digitou http:// no começo e :5000 no fim?
   - no Windows, a rede está como "Particular" (ou "Privada") e o Python
     está liberado no Firewall?
-  - o servidor não está suspenso e a janela continua aberta?
+  - o servidor não está suspenso, e o sistema está ligado (janela aberta
+    ou início automático)?
 
 "A pasta de dados escolhida não está disponível":
   - ligue o disco ou pendrive onde os dados estão e ligue de novo
   - apagar configuracao_local.json faz o sistema voltar para a pasta
     "dados" antiga, com o que havia nela
 
-Diz que a porta está em uso:
-  - o sistema já está aberto em outra janela
+Não ligou sozinho depois de reiniciar o computador:
+  - espere um ou dois minutos e tente de novo
+  - olhe o arquivo registro.log, na pasta do sistema
+  - rode o ativar-inicio-automatico.bat outra vez
+
+Diz que o sistema já está ligado, ou que a porta está em uso:
+  - ele já está aberto, em outra janela ou pelo início automático;
+    abra http://localhost:5000
 
 Datas erradas:
   - a data vem do relógio do servidor. Se o relógio volta quando o PC é
@@ -193,6 +230,7 @@ Datas erradas:
 
   config.py         configurações (porta, limites, backup)
   iniciar.py        liga o servidor
+  inicio_automatico.py  liga sozinho com o Windows
   app.py            telas e regras
   banco.py          banco de dados
   backup.py         cópia de segurança

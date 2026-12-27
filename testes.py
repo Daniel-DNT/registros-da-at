@@ -1,16 +1,23 @@
 """Testes automáticos:  python testes.py   (não mexem nos seus dados)"""
+import contextlib
 import io
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
+from unittest import mock
 
 import app as sistema
 import armazenamento
 import backup
 import banco
+import iniciar
+import inicio_automatico
+import rede
 
 FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 PDF = b"%PDF-1.4\n%teste\n"
@@ -250,6 +257,173 @@ class Backup(Base):
         with self.assertLogs(level="ERROR"):  # o erro é esperado
             self.assertFalse(backup.executar(self.app.config)["ok"])
         self.assertIn("o último backup falhou", self.ler("/")[1])
+
+
+class LigarSozinho(unittest.TestCase):
+    """Os comandos do Windows são simulados: nada é criado de verdade."""
+
+    def setUp(self):
+        self.pasta = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.pasta, "venv", "Scripts"))
+        open(os.path.join(self.pasta, "venv", "Scripts", "pythonw.exe"), "w").close()
+        self.comandos, self.tarefas = [], []
+
+    def tearDown(self):
+        shutil.rmtree(self.pasta, ignore_errors=True)
+
+    def rodar(self, *comando):
+        self.comandos.append(comando)
+        if comando[:2] == ("schtasks", "/create"):
+            with open(comando[comando.index("/xml") + 1], encoding="utf-16") as arquivo:
+                self.tarefas.append(arquivo.read())
+        return True, ""
+
+    def ativar(self, respostas, porta_ocupada=False):
+        saida = io.StringIO()
+        with mock.patch.object(inicio_automatico, "rodar", self.rodar), \
+                mock.patch.object(inicio_automatico.config, "PASTA_DO_SISTEMA", self.pasta), \
+                mock.patch.object(inicio_automatico, "porta_ocupada", return_value=porta_ocupada), \
+                mock.patch.object(inicio_automatico, "servidor_respondendo",
+                                  side_effect=respostas), \
+                mock.patch.object(inicio_automatico.time, "sleep"), \
+                mock.patch.object(inicio_automatico.time, "monotonic",
+                                  side_effect=range(0, 10000, 20)), \
+                mock.patch("builtins.input", return_value=""), \
+                contextlib.redirect_stdout(saida):
+            return inicio_automatico.ativar("S-1-5-21-1"), saida.getvalue()
+
+    def verbos(self):
+        return [c[1] for c in self.comandos if c[0] == "schtasks"]
+
+    def ler_tarefa(self, xml):
+        raiz = ET.fromstring(xml.encode("utf-16"))
+        ns = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
+        texto = lambda caminho: raiz.findtext(caminho.replace("/", "/t:"), namespaces=ns)
+        gatilhos = [g.tag.split("}")[1] for g in raiz.find("t:Triggers", ns)]
+        return texto, gatilhos
+
+    def test_liga_com_o_computador_sem_guardar_senha(self):
+        pasta = r"C:\Users\João & Maria\registros da at"
+        texto, gatilhos = self.ler_tarefa(
+            inicio_automatico.montar_tarefa("S-1-5-21-1", True, pasta))
+        self.assertEqual(gatilhos, ["BootTrigger", "LogonTrigger"])
+        self.assertEqual(texto("./Principals/Principal/LogonType"), "S4U")
+        self.assertEqual(texto("./Principals/Principal/RunLevel"), "LeastPrivilege")
+        self.assertEqual(texto("./Settings/ExecutionTimeLimit"), "PT0S")
+        self.assertEqual(texto("./Settings/StopIfGoingOnBatteries"), "false")
+        self.assertEqual(texto("./Actions/Exec/WorkingDirectory"), pasta)
+        self.assertTrue(texto("./Actions/Exec/Command").endswith("pythonw.exe"))
+        self.assertIn("iniciar.py\" --segundo-plano", texto("./Actions/Exec/Arguments"))
+
+    def test_ativar(self):
+        deu_certo, saida = self.ativar([True])
+        self.assertTrue(deu_certo)
+        self.assertEqual(self.verbos(), ["/end", "/create", "/run"])
+        self.assertIn("<LogonType>S4U</LogonType>", self.tarefas[0])
+        self.assertIn("sem precisar entrar no Windows", saida)
+        regras = [c for c in self.comandos if c[0] == "netsh" and c[3] == "add"]
+        self.assertEqual(len(regras), 2)
+        self.assertIn("remoteip=localsubnet", regras[1])
+
+    def test_conta_que_nao_deixa_liga_ao_entrar(self):
+        deu_certo, saida = self.ativar([False, True])
+        self.assertTrue(deu_certo)
+        self.assertEqual(self.verbos(), ["/end", "/create", "/run", "/end", "/delete",
+                                         "/create", "/run"])
+        self.assertNotIn("BootTrigger", self.tarefas[1])
+        self.assertIn("<LogonType>InteractiveToken</LogonType>", self.tarefas[1])
+        self.assertIn("ressalva", saida)
+
+    def test_se_nada_funcionar_nao_deixa_tarefa(self):
+        deu_certo, saida = self.ativar([False, False])
+        self.assertFalse(deu_certo)
+        self.assertEqual(self.verbos()[-1], "/delete")
+        self.assertIn("NÃO FOI POSSÍVEL", saida)
+
+    def test_desliga_mesmo_se_o_windows_nao_encerrar(self):
+        with open(os.path.join(self.pasta, "servidor.pid"), "w") as arquivo:
+            arquivo.write("4321")
+        with mock.patch.object(inicio_automatico, "rodar", self.rodar), \
+                mock.patch.object(inicio_automatico.config, "PASTA_DO_SISTEMA", self.pasta), \
+                mock.patch.object(inicio_automatico, "porta_liberada",
+                                  side_effect=[False, True]):
+            self.assertTrue(inicio_automatico.desligar_servidor(5000))
+        self.assertEqual(self.comandos[-1][0], "taskkill")
+        self.assertIn("PID eq 4321", self.comandos[-1])
+        self.assertIn("pythonw.exe", self.comandos[-1])
+
+    def test_nao_pede_administrador_em_circulo(self):
+        with mock.patch.object(inicio_automatico.os, "name", "nt"), \
+                mock.patch.object(inicio_automatico, "eh_administrador", return_value=False), \
+                mock.patch.object(inicio_automatico, "pedir_administrador") as pedir, \
+                mock.patch("builtins.input", return_value=""), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(inicio_automatico.principal(["ativar", "S-1-5-21-7"]), 1)
+        pedir.assert_not_called()
+
+    def test_janela_do_sistema_aberta(self):
+        deu_certo, saida = self.ativar([True], porta_ocupada=True)
+        self.assertFalse(deu_certo)
+        self.assertEqual(self.verbos(), ["/end"])
+        self.assertIn("continua em uso", saida)
+
+    def test_desativar(self):
+        with mock.patch.object(inicio_automatico, "rodar", self.rodar), \
+                mock.patch.object(inicio_automatico, "porta_ocupada", return_value=False), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(inicio_automatico.desativar())
+        self.assertEqual(self.verbos(), ["/end", "/query", "/delete"])
+        self.assertEqual(self.comandos[-1][3], "delete")
+
+    def test_pede_administrador_levando_a_conta_de_quem_abriu(self):
+        with mock.patch.object(inicio_automatico.os, "name", "nt"), \
+                mock.patch.object(inicio_automatico, "usuario_atual", return_value="S-1-5-21-7"), \
+                mock.patch.object(inicio_automatico, "eh_administrador", return_value=False), \
+                mock.patch.object(inicio_automatico, "pedir_administrador",
+                                  return_value=True) as pedir:
+            self.assertEqual(inicio_automatico.principal(["ativar"]), 0)
+        pedir.assert_called_once_with("ativar", "S-1-5-21-7")
+
+    def test_porta_ocupada(self):
+        servidor = socket.socket()
+        servidor.bind(("127.0.0.1", 0))
+        servidor.listen()
+        porta = servidor.getsockname()[1]
+        self.assertTrue(rede.porta_ocupada(porta))
+        servidor.close()
+        self.assertFalse(rede.porta_ocupada(porta))
+
+
+class SegundoPlano(Base):
+    def ligar(self, preparar):
+        with mock.patch.object(iniciar, "anotar_no_registro"), \
+                mock.patch.object(iniciar, "porta_ocupada", return_value=False), \
+                mock.patch.object(iniciar, "anotar_processo"), \
+                mock.patch.object(iniciar, "preparar_app", side_effect=preparar), \
+                mock.patch.object(iniciar.backup, "iniciar_agendador") as agendador, \
+                mock.patch.object(iniciar, "servir") as servir, \
+                mock.patch.object(iniciar.time, "sleep") as esperar:
+            iniciar.principal(["--segundo-plano"])
+        return agendador, servir, esperar
+
+    def test_espera_o_disco_aparecer_e_liga(self):
+        sumiu = armazenamento.PastaIndisponivel("disco desligado")
+        with self.assertLogs(level="INFO") as registro:
+            agendador, servir, esperar = self.ligar([sumiu, sumiu, self.app])
+        self.assertEqual(esperar.call_count, 2)
+        servir.assert_called_once_with(self.app)
+        agendador.assert_called_once()
+        self.assertEqual(sum("disco desligado" in linha for linha in registro.output), 1)
+
+    def test_janela_avisa_que_ja_esta_ligado(self):
+        saida = io.StringIO()
+        with mock.patch.object(iniciar, "porta_ocupada", return_value=True), \
+                mock.patch.object(iniciar, "preparar_app") as preparar, \
+                mock.patch.object(iniciar.logging, "basicConfig"), \
+                contextlib.redirect_stdout(saida), self.assertRaises(SystemExit):
+            iniciar.principal([])
+        preparar.assert_not_called()
+        self.assertIn("JÁ ESTÁ LIGADO", saida.getvalue())
 
 
 # Formato do banco da primeira versão (tinha nome, número de série e status)
